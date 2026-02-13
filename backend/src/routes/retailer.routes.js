@@ -23,4 +23,14 @@ router.get(
   discountController.getDiscountSuggestion
 );
 
+/**
+ * 💸 Get discount suggestions for all batches of a product (by barcode)
+ */
+router.get(
+  '/discounts-by-barcode/:barcode',
+  authenticate,
+  authorize('RETAILER'),
+  discountController.getDiscountsByBarcode
+);
+
 module.exports = router;

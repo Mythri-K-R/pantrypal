@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 33% 98%;
+    --foreground: 220 20% 15%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 220 20% 15%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 20% 15%;
+
+    --primary: 130 50% 30%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 43 100% 50%;
+    --secondary-foreground: 0 0% 100%;
+
+    --muted: 140 10% 94%;
+    --muted-foreground: 220 10% 46%;
+
+    --accent: 168 55% 42%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 140 15% 89%;
+    --input: 140 15% 89%;
+    --ring: 130 50% 30%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 130 20% 97%;
+    --sidebar-foreground: 220 20% 15%;
+    --sidebar-primary: 130 50% 30%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 130 20% 92%;
+    --sidebar-accent-foreground: 220 20% 15%;
+    --sidebar-border: 140 15% 89%;
+    --sidebar-ring: 130 50% 30%;
+
+    --success: 130 50% 30%;
+    --success-foreground: 0 0% 100%;
+    --warning: 43 100% 50%;
+    --warning-foreground: 0 0% 100%;
+    --info: 200 80% 50%;
+    --info-foreground: 0 0% 100%;
+    --near-expiry: 25 95% 53%;
+    --expired: 0 72% 51%;
+    --safe: 130 50% 30%;
+
+    --status-active: 130 50% 30%;
+    --status-active-foreground: 0 0% 100%;
+    --status-used: 215 16% 52%;
+    --status-used-foreground: 0 0% 100%;
+    --status-near-expiry: 43 100% 50%;
+    --status-near-expiry-foreground: 0 0% 100%;
+    --status-expired: 0 72% 51%;
+    --status-expired-foreground: 0 0% 100%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+}
+
+@layer utilities {
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(130 50% 30%), hsl(168 55% 42%));
+  }
+  .gradient-warm {
+    background: linear-gradient(135deg, hsl(43 100% 50%), hsl(25 95% 53%));
+  }
+  .gradient-hero {
+    background: linear-gradient(160deg, hsl(130 50% 30%), hsl(130 40% 22%));
+  }
+  .shadow-soft {
+    box-shadow: 0 2px 16px -4px hsl(220 20% 15% / 0.08);
+  }
+  .shadow-card {
+    box-shadow: 0 1px 8px -2px hsl(220 20% 15% / 0.06), 0 4px 20px -4px hsl(220 20% 15% / 0.08);
+  }
+}

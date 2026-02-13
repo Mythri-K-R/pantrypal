@@ -1,11 +1,11 @@
 const pool = require('../config/db');
 
-exports.createBatch = async ({ product_id, expiry_date, quantity }) => {
+exports.createBatch = async ({ product_id, expiry_date, quantity, mfd_date, price }) => {
   const result = await pool.query(
-    `INSERT INTO batches (product_id, expiry_date, quantity_available)
-     VALUES ($1, $2, $3)
+    `INSERT INTO batches (product_id, expiry_date, quantity_available, mfd_date, price)
+     VALUES ($1, $2, $3, $4, $5)
      RETURNING *`,
-    [product_id, expiry_date, quantity]
+    [product_id, expiry_date, quantity, mfd_date, price]
   );
   return result.rows[0];
 };

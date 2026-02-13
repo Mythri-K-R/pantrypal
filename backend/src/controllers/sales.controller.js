@@ -1,81 +1,116 @@
+const saleModel = require('../models/sale.model');
+
 const pool = require('../config/db');
 
 exports.createSale = async (req, res) => {
-  const { retailer_id, claim_code, items } = req.body;
-
-  if (!retailer_id || !claim_code || !items?.length) {
-    return res.status(400).json({ error: 'Invalid sale data' });
-  }
-
-  const client = await pool.connect();
-
   try {
-    await client.query('BEGIN');
+    const { items } = req.body;
+    const user = req.user;
 
-    const saleResult = await client.query(
-      `INSERT INTO sales (retailer_id, claim_code)
-       VALUES ($1, $2)
-       RETURNING sale_id`,
-      [retailer_id, claim_code]
+    if (!user) return res.status(401).json({ error: 'Unauthorized' });
+    if (!items?.length) return res.status(400).json({ error: 'Items are required' });
+
+    // Resolve retailer_id from retailers table using user.user_id or phone
+    let retailerRow = await pool.query(
+      `SELECT retailer_id FROM retailers WHERE user_id = $1 OR contact_phone = $2 LIMIT 1`,
+      [user.user_id, user.phone]
     );
 
-    const sale_id = saleResult.rows[0].sale_id;
-
-    for (const item of items) {
-      const { barcode, quantity } = item;
-
-      const productRes = await client.query(
-        `SELECT product_id FROM products WHERE barcode = $1`,
-        [barcode]
+    let retailer_id;
+    if (retailerRow.rowCount) {
+      retailer_id = retailerRow.rows[0].retailer_id;
+    } else {
+      // Create a simple retailer entry linked to this user
+      const insert = await pool.query(
+        `INSERT INTO retailers (retailer_name, contact_phone, user_id, created_at)
+         VALUES ($1, $2, $3, NOW()) RETURNING retailer_id`,
+        [`Store ${user.phone}`, user.phone, user.user_id]
       );
-
-      if (!productRes.rowCount) {
-        throw new Error(`Product not found: ${barcode}`);
-      }
-
-      const product_id = productRes.rows[0].product_id;
-      let remainingQty = quantity;
-
-      const batchesRes = await client.query(
-        `SELECT * FROM batches
-         WHERE product_id = $1 AND quantity_available > 0
-         ORDER BY expiry_date ASC`,
-        [product_id]
-      );
-
-      for (const batch of batchesRes.rows) {
-        if (remainingQty <= 0) break;
-
-        const deduct = Math.min(batch.quantity_available, remainingQty);
-
-        await client.query(
-          `UPDATE batches
-           SET quantity_available = quantity_available - $1
-           WHERE batch_id = $2`,
-          [deduct, batch.batch_id]
-        );
-
-        await client.query(
-          `INSERT INTO sale_items (sale_id, batch_id, quantity)
-           VALUES ($1, $2, $3)`,
-          [sale_id, batch.batch_id, deduct]
-        );
-
-        remainingQty -= deduct;
-      }
-
-      if (remainingQty > 0) {
-        throw new Error(`Insufficient stock for barcode ${barcode}`);
-      }
+      retailer_id = insert.rows[0].retailer_id;
     }
 
-    await client.query('COMMIT');
-    res.status(201).json({ message: 'Sale processed successfully', sale_id });
+    const sale = await saleModel.createSale({ retailer_id, items });
+
+    res.status(201).json({
+      message: 'Sale created successfully',
+      sale_id: sale.sale_id,
+      passcode: sale.passcode,
+      total_price: sale.total_price,
+      created_at: sale.created_at
+    });
 
   } catch (err) {
-    await client.query('ROLLBACK');
+    console.error(err);
     res.status(400).json({ error: err.message });
-  } finally {
-    client.release();
   }
 };
+
+exports.getSalesHistory = async (req, res) => {
+  try {
+    const retailer_id = req.user?.user_id;
+
+    if (!retailer_id) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const sales = await saleModel.getSalesByRetailer(retailer_id);
+
+    res.json({
+      message: 'Sales history retrieved',
+      sales
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.getSaleDetails = async (req, res) => {
+  try {
+    const { saleId } = req.params;
+    const retailer_id = req.user?.user_id;
+
+    if (!retailer_id) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    const sale = await saleModel.getSaleById(saleId);
+
+    // Verify sale belongs to this retailer
+    if (sale.retailer_id !== retailer_id) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    res.json({
+      message: 'Sale details retrieved',
+      sale
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message });
+  }
+};
+
+exports.claimByPasscode = async (req, res) => {
+  try {
+    const { passcode } = req.body;
+
+    if (!passcode) {
+      return res.status(400).json({ error: 'Passcode is required' });
+    }
+
+    const sale = await saleModel.getSaleByPasscode(passcode);
+
+    res.json({
+      message: 'Purchase claimed successfully',
+      purchase: sale
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message });
+  }
+};
+

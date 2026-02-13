@@ -64,7 +64,12 @@ exports.login = async (req, res) => {
 
     res.json({
       message: 'Login successful',
-      token
+      token,
+      user: {
+        user_id: user.user_id,
+        phone: user.phone,
+        role: user.role
+      }
     });
   } catch (err) {
     console.error(err);

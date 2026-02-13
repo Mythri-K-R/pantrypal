@@ -1,4 +1,46 @@
 const pool = require('../config/db');
+const saleModel = require('../models/sale.model');
+
+/* =====================================================
+   🎟️ CLAIM PURCHASE BY PASSCODE
+===================================================== */
+const claimByPasscode = async (req, res) => {
+  try {
+    const { passcode } = req.body;
+    const customer_id = req.user?.user_id;
+
+    if (!passcode) {
+      return res.status(400).json({ error: 'Passcode is required' });
+    }
+
+    if (!customer_id) {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+
+    // Get sale and items by passcode
+    const sale = await saleModel.getSaleByPasscode(passcode);
+
+    // Sync items to customer_items table (include customer_phone for older schema)
+    const customer_phone = req.user?.phone || null;
+    for (const item of sale.items) {
+      await pool.query(
+        `INSERT INTO customer_items (customer_id, customer_phone, sale_id, product_id, batch_id, quantity, expiry_date, status, purchase_date, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'ACTIVE', CURRENT_DATE, NOW())
+         ON CONFLICT DO NOTHING`,
+        [customer_id, customer_phone, sale.sale_id, item.product_id, item.batch_id, item.quantity, item.expiry_date]
+      );
+    }
+
+    res.json({
+      message: 'Purchase claimed successfully',
+      purchase: sale
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(400).json({ error: err.message });
+  }
+};
 
 /* =====================================================
    🧾 CLAIM PURCHASE USING CLAIM CODE
@@ -93,19 +135,23 @@ const getCustomerItems = async (req, res) => {
     const customerPhone = req.user.phone;
 
     const result = await pool.query(
-      `SELECT 
-         ci.customer_item_id,
-         ci.product_id,
-         p.product_name,
-         ci.expiry_date,
-         ci.status,
-         ci.purchase_date
-       FROM customer_items ci
-       JOIN products p ON ci.product_id = p.product_id
-       WHERE ci.customer_phone = $1
-       ORDER BY ci.purchase_date DESC`,
-      [customerPhone]
-    );
+        `SELECT 
+           ci.customer_item_id,
+           ci.sale_id,
+           s.passcode as sale_passcode,
+           s.total_price as sale_total,
+           ci.product_id,
+           p.product_name,
+           ci.expiry_date,
+           ci.status,
+           ci.purchase_date
+         FROM customer_items ci
+         LEFT JOIN sales s ON ci.sale_id = s.sale_id
+         JOIN products p ON ci.product_id = p.product_id
+         WHERE (ci.customer_phone = $1 OR ci.customer_id = $2)
+         ORDER BY ci.purchase_date DESC`,
+        [customerPhone, req.user?.user_id]
+      );
 
     res.json(result.rows);
   } catch (err) {
@@ -236,6 +282,7 @@ const setItemReminder = async (req, res) => {
    📦 EXPORTS
 ===================================================== */
 module.exports = {
+  claimByPasscode,
   claimPurchase,
   getCustomerItems,
   markItemAsUsed,

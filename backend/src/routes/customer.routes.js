@@ -3,6 +3,7 @@ const router = require('express').Router();
 const { authenticate } = require('../middlewares/auth.middleware');
 
 const {
+  claimByPasscode,
   claimPurchase,
   getCustomerItems,
   markItemAsUsed,
@@ -28,6 +29,9 @@ router.get('/profile', authenticate, (req, res) => {
 
 /* 🧾 Claim purchase using claim code */
 router.post('/claim', authenticate, claimPurchase);
+
+/* 🎟️ Claim purchase by 6-digit passcode */
+router.post('/claim-by-passcode', authenticate, claimByPasscode);
 
 /* 📦 Get all customer items */
 router.get('/items', authenticate, getCustomerItems);
