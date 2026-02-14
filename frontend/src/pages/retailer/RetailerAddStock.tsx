@@ -108,14 +108,14 @@ export default function RetailerAddStock() {
     try {
       const Html5QrcodeModule = await import('html5-qrcode');
       const Html5Qrcode = Html5QrcodeModule.Html5Qrcode || Html5QrcodeModule.default?.Html5Qrcode;
-      const scanner = new Html5Qrcode('scanner-preview', { fps: 10, qrbox: 250 });
+      const scanner = new Html5Qrcode('scanner-preview');
       scannerRef.current = scanner;
 
       await scanner.start(
         { facingMode: 'environment' },
         {
           fps: 10,
-          formatsToSupport: ['EAN_13','EAN_8','CODE_128','UPC_A','UPC_E','CODE_39']
+          qrbox: 250
         },
         (decoded) => {
           onBarcodeScanned(decoded);
@@ -298,7 +298,7 @@ export default function RetailerAddStock() {
             {scanning ? 'Stop Scan' : 'Start Camera Scan'}
           </Button>
         </div>
-        <div id="scanner-preview" className="mt-3 rounded-md overflow-hidden bg-black/5" style={{ minHeight: 120 }} />
+        <div id="scanner-preview" className="mt-3 rounded-md overflow-hidden bg-black/5 scanner-preview" />
 
         {/* Scanner status + retry controls */}
         <div className="mt-3 flex items-start gap-3">
@@ -320,13 +320,12 @@ export default function RetailerAddStock() {
           </div>
         </div>
 
-        <p className="text-xs text-muted-foreground mt-2">💡 Camera scan preferred; use manual entry as fallback.</p>
-        </div>
-        <p className="text-xs text-muted-foreground mt-2">💡 Use barcode scanner or manual entry</p>
-      </div>
+  <p className="text-xs text-muted-foreground mt-2">💡 Camera scan preferred; use manual entry as fallback.</p>
+  </div>
 
-      {/* Product Info */}
-      {product && (
+
+{/* Product Info */}
+{product && (
         <div className="rounded-xl border bg-card p-5 shadow-soft mb-6">
           <div className="flex items-center gap-2 mb-3">
             <Package className="h-5 w-5 text-primary" />
@@ -425,7 +424,7 @@ export default function RetailerAddStock() {
           {quantity && price && (
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4">
               <p className="text-sm text-blue-900">
-                <strong>Total Batch Value:</strong> {quantity} units × ${price} = <strong>${(parseInt(quantity || 0) * parseFloat(price || 0)).toFixed(2)}</strong>
+                <strong>Total Batch Value:</strong> {quantity} units &times ${price} = <strong>${(parseInt(quantity || "0") * parseFloat(price || "0")).toFixed(2)}</strong>
               </p>
             </div>
           )}

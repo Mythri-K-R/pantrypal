@@ -47,6 +47,8 @@ exports.createSale = async (req, res) => {
 
 exports.getSalesHistory = async (req, res) => {
   try {
+    console.log("DEBUG req.user:", req.user);
+
     const retailer_id = req.user?.user_id;
 
     if (!retailer_id) {

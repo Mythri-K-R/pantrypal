@@ -41,7 +41,13 @@ export const productAPI = {
 };
 
 export const inventoryAPI = {
-  addBatch: (data: { product_id: number; expiry_date: string; quantity_available: number; mfd_date: string; price?: number }) =>
+addBatch: (data: {
+  product_id: number;
+  expiry_date: string;
+  quantity_available: number;
+  mfd_date: string;
+  price: number;
+}) =>
     api.post("/api/inventory/batch", data),
 };
 

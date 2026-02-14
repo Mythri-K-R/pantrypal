@@ -34,7 +34,7 @@ export default function CustomerClaimByCode() {
     setClaimed(null);
 
     try {
-      const res = await customerAPI.claimByPasscode({ claim_code: passcode.trim() });
+      const res = await customerAPI.claimPurchase({ claim_code: passcode.trim() });
       setClaimed(res.data);
       toast({ title: "✅ Purchase claimed successfully!" });
     } catch (err: any) {

@@ -118,7 +118,7 @@ export default function RetailerSales() {
               <p className="text-xs text-gray-600 mb-1">Passcode (share with customer)</p>
               <div className="flex items-center justify-center gap-3">
                 <span className="text-3xl font-bold font-mono tracking-widest text-green-700">{claimCode}</span>
-                <button onClick={copyCode} className="rounded-lg p-2 hover:bg-green-100">
+                <button type="button" onClick={copyCode} className="rounded-lg p-2 hover:bg-green-100" title="Copy passcode to clipboard">
                   <Copy className="h-5 w-5 text-green-700" />
                 </button>
               </div>
